@@ -976,6 +976,9 @@ style slot_button:
     properties gui.button_properties("slot_button")
     idle_background Frame("gui/button/slot_idle_background.png", gui.choice_button_borders)
     hover_background Frame("gui/button/slot_hover_background.png", gui.choice_button_borders)
+    ## If you want to show something else when the save/load slot is not clickable, 
+    ## uncomment the below line and change the image to whatever you want.
+    # insensitive_background Frame("gui/button/slot_insensitive_background.png", gui.choice_button_borders)
 
 style slot_button_text:
     properties gui.button_text_properties("slot_button")
