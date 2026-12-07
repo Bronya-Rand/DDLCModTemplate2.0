@@ -1349,8 +1349,10 @@ define ny = Character('Nat & Yuri', what_prefix='"', what_suffix='"', ctc="ctc",
 define _dismiss_pause = config.developer
 
 ## Extra Settings Variables
-# This section controls whether the mod is censored or is in let's play mode.
+# [DEPRECATED] This section controls whether the mod should be uncensored.
+# Use `persistent.content_warnings_enabled` instead.
 default persistent.uncensored_mode = False
+default persistent.content_warnings_enabled = True
 
 ## Variables
 # This section declares variables when the mod runs for the first time on all saves.

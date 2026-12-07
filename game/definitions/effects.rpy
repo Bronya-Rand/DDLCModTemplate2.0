@@ -137,6 +137,7 @@ init python:
     class RectStatic:
         def __init__(self, theDisplayable, numRects=12, rectWidth = 30, rectHeight = 30):
             self.sm = SpriteManager(update=self.update)
+            self.sm._unique()
             self.rects = [ ]
             self.timers = [ ]
             self.displayable = theDisplayable

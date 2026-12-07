@@ -23,7 +23,7 @@
 ## Overview
 
 The DDLC Mod Template 2.0 is a comprehensive mod template for **Doki Doki Literature Club** by Azariel Del Carmen (bronya_rand) that fully adheres to [Team Salvato's IP Guidelines](http://teamsalvato.com/ip-guidelines/). 
-Built for Ren'Py 8 (Ren'Py 8.0.0 - 8.5.4+), this template provides everything you need to create fan-made, cross-platform DDLC mods with modern features and optimized code.
+Built for Ren'Py 8 (Ren'Py 8.0.0 - 8.6+), this template provides everything you need to create fan-made, cross-platform DDLC mods with modern features and optimized code.
 
 > [!NOTE]
 > **The DDLC Mod Template is not affiliated in any way with Team Salvato nor is it designed for "Doki Doki Literature Club Plus." Do not use the template nor its code for unofficial DDLC patches, fixes, etc.**
@@ -48,8 +48,23 @@ Built for Ren'Py 8 (Ren'Py 8.0.0 - 8.5.4+), this template provides everything yo
 
 ### Gameplay Features
 
-- **Uncensored Mode** - Option to show more sensitive content.
-- **Let's Play Mode** - Protect personal information while streaming/recording.
+- **Content Warnings (adapted from DDLC Plus)** - Warn users about sensitive content just like the Android port of DDLC does (replaces Uncensored Mode).
+
+   > How to use:
+   > ```py
+   > ## Content Warning without Skipping
+   > $ show_content_warning("Seele is a baka.")
+   > "Original stuff goes here."
+   >
+   > ## Content Warning with Skipping
+   > if show_content_warning("Seele is a baka.", can_skip=True):
+   >     "Skipped stuff goes here."
+   > else:
+   >     "Original stuff goes here."
+   > ```
+
+- **Accessibility Settings (adapted from DDLC Plus mostly)** - High-contrast / opaque dialogue boxes, a readable poem font, self-voicing, and Ren'Py text and speech controls.
+- **Let's Play Mode** - Protect personal information of content creators while they streaming/record your mod.
 - **NVL Support** - Full NVL (novel-style) dialogue support thanks to Yagamirai01.
 
 ### Returned DDLC Features
@@ -221,7 +236,7 @@ If you prefer a different approach, you may use one of these alternatives:
 
 ### Documentation
 
-- 🎮 [Discord RPC Guide](./Documentation/Discord%20RPC%20Guide.pdf) - Set up Discord Rich Presence
+- 🎮 [Discord RPC setup](./Additional%20Mod%20Features/README.md#discord) - Configure the optional Rich Presence add-on
 - 📝 [New Poem Game Guide](./Documentation/New%20Poemgame%20Guide.pdf) - In-depth poem game documentation
 
 ### Community & Support
