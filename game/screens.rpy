@@ -29,8 +29,8 @@ default translations = scan_translations()
 
 # Enables the ability to add more settings in the game such as Uncensored Mode.
 default extra_settings = True
-# If you are using the Extras Menu feature, set this line to True.
-default enable_extras_menu = False
+# Set to False to hide Extras and keep Credits in the main navigation.
+default enable_extras_menu = True
 # If you are going to use extra languages, set this to True.
 default enable_languages = False
 
@@ -177,16 +177,31 @@ style frame:
 screen say(who, what):
     style_prefix "say"
 
+    $ accessible_panels = persistent.high_contrast or persistent.reduce_transparency
+    $ accessible_text_color = "#fff" if persistent.high_contrast else "#211b21"
+
     window:
         id "window"
 
-        text what id "what"
+        if accessible_panels:
+            background accessible_dialogue_panel(style.window.background, "#ffa8d2")
+
+        text what id "what":
+            if accessible_panels:
+                color accessible_text_color
+                outlines []
 
         if who is not None:
 
             window:
                 style "namebox"
-                text who id "who"
+                if accessible_panels:
+                    background accessible_dialogue_panel(style.namebox.background, "#ffeef6")
+
+                text who id "who":
+                    if accessible_panels:
+                        color accessible_text_color
+                        outlines []
 
     # If there's a side image, display it above the text. Do not display
     # on the phone variant - there's no room.
@@ -490,7 +505,8 @@ screen navigation():
 
             textbutton _("Load Game") action [ShowMenu("load"), SensitiveIf(renpy.get_screen("load") == None)]
 
-            if enable_extras_menu:
+            $ show_extras = enable_extras_menu and bool(available_extras())
+            if show_extras:
                 textbutton _("Extras") action [ShowMenu("extras"), SensitiveIf(renpy.get_screen("extras") == None)]
 
             if _in_replay:
@@ -505,7 +521,7 @@ screen navigation():
 
             textbutton _("Settings") action [ShowMenu("preferences"), SensitiveIf(renpy.get_screen("preferences") == None)]
 
-            if not enable_extras_menu:
+            if not show_extras:
                 textbutton _("Credits") action ShowMenu("about")
 
             if renpy.variant("pc"):
@@ -1251,7 +1267,7 @@ screen template_preferences():
             except NameError:
                 has_discord_module = False
 
-        if not renpy.android and has_discord_module:
+        if not renpy.mobile and has_discord_module:
             vbox:
                 style_prefix "name"
                 label _("Discord RPC")
@@ -1272,8 +1288,7 @@ screen template_preferences():
                     if persistent.enable_discord:
                         enable_text = _("Disable")
 
-                textbutton enable_text action [ToggleField(persistent, "enable_discord"), 
-                    If(persistent.enable_discord, Function(RPC.disconnect), Function(RPC.connect))]:
+                textbutton enable_text action Function(RPC.set_enabled, not persistent.enable_discord):
                         text_style "navigation_button_text"
                 if persistent.enable_discord and not RPC.rpc_connected:
                     textbutton _("Reconnect") action Function(RPC.connect):
@@ -1312,12 +1327,7 @@ screen preferences():
 
     tag menu
 
-    if renpy.mobile:
-        $ cols = 2
-    else:
-        $ cols = 4
-
-    default ddlc_settings = True
+    default settings_tab = "ddlc"
 
     use game_menu(_("Settings"), scroll="viewport"):
 
@@ -1326,17 +1336,25 @@ screen preferences():
 
             hbox:
                 style_prefix "navigation"
-                xoffset 150
-                spacing 5
-                textbutton _("DDLC Settings") action [SetScreenVariable("ddlc_settings", True), SensitiveIf(not ddlc_settings)]
-                textbutton _("Template Settings") action [SetScreenVariable("ddlc_settings", False), SensitiveIf(ddlc_settings)]
-            
+                box_wrap True
+                xmaximum 820
+                spacing 12
+
+                textbutton _("DDLC Settings"):
+                    action SetScreenVariable("settings_tab", "ddlc")
+                textbutton _("Template Settings"):
+                    action SetScreenVariable("settings_tab", "template")
+                textbutton _("Accessibility"):
+                    action SetScreenVariable("settings_tab", "accessibility")
+
             null height 10
 
-            if ddlc_settings:
+            if settings_tab == "ddlc":
                 use ddlc_preferences
-            else:
+            elif settings_tab == "template":
                 use template_preferences
+            else:
+                use accessibility_preferences
                             
     text "v[config.version]":
                 xalign 1.0 yalign 1.0

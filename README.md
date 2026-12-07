@@ -49,6 +49,7 @@ Built for Ren'Py 8 (Ren'Py 8.0.0 - 8.6+), this template provides everything you 
 ### Gameplay Features
 
 - **Content Warnings (adapted from DDLC Plus)** - Warn users about sensitive content just like the Android port of DDLC does (replaces Uncensored Mode).
+
    > How to use:
    > ```py
    > ## Content Warning without Skipping
@@ -62,6 +63,7 @@ Built for Ren'Py 8 (Ren'Py 8.0.0 - 8.6+), this template provides everything you 
    >     "Original stuff goes here."
    > ```
 
+- **Accessibility Settings (adapted from DDLC Plus mostly)** - High-contrast / opaque dialogue boxes, a readable poem font, self-voicing, and Ren'Py text and speech controls.
 - **Let's Play Mode** - Protect personal information of content creators while they streaming/record your mod.
 - **NVL Support** - Full NVL (novel-style) dialogue support thanks to Yagamirai01.
 
@@ -234,7 +236,7 @@ If you prefer a different approach, you may use one of these alternatives:
 
 ### Documentation
 
-- 🎮 [Discord RPC Guide](./Documentation/Discord%20RPC%20Guide.pdf) - Set up Discord Rich Presence
+- 🎮 [Discord RPC setup](./Additional%20Mod%20Features/README.md#discord) - Configure the optional Rich Presence add-on
 - 📝 [New Poem Game Guide](./Documentation/New%20Poemgame%20Guide.pdf) - In-depth poem game documentation
 
 ### Community & Support
