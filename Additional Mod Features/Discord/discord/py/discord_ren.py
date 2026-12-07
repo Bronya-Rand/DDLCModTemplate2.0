@@ -23,7 +23,7 @@ import asyncio
 import struct
 import time
 
-from pypresence import AioPresence, PyPresenceException, Presence
+from pypresence import AioPresence, PyPresenceException
 
 
 class DiscordPresence(AioPresence):
@@ -38,6 +38,7 @@ class DiscordRPC(NoRollback):
         PyPresenceException,
         OSError,
         asyncio.TimeoutError,
+        asyncio.IncompleteReadError,
         ValueError,
         RuntimeError,
         struct.error,
@@ -45,7 +46,7 @@ class DiscordRPC(NoRollback):
 
     def __init__(self, client_id):
         self.client_id = client_id
-        self.rpc: Presence | None = None
+        self.rpc: DiscordPresence | None = None
         self.loop = None
         self.rpc_connected = False
         self.start = int(time.time())
@@ -65,10 +66,10 @@ class DiscordRPC(NoRollback):
         }
 
     def _run(self, operation):
-        return self.loop.run_until_complete(asyncio.wait_for(operation, timeout=1.0))
+        return self.loop.run_until_complete(asyncio.wait_for(operation, timeout=3.0))
 
-    def _handle_error(self, error):
-        renpy.log(f"Discord Rich Presence: {error}")
+    def _handle_error(self, stage, error):
+        renpy.exports.write_log(f"Discord Rich Presence {stage} failed: {error!r}")
         self.disconnect()
 
     def initialize_rpc(self):
@@ -79,7 +80,7 @@ class DiscordRPC(NoRollback):
         try:
             self.rpc = DiscordPresence(self.client_id, loop=self.loop)
         except self.connection_errors as error:
-            self._handle_error(error)
+            self._handle_error("socket lookup", error)
 
     def connect(self, reset=False):
         if renpy.mobile or not persistent.enable_discord:
@@ -100,7 +101,7 @@ class DiscordRPC(NoRollback):
         try:
             self._run(self.rpc.handshake())
         except self.connection_errors as error:
-            self._handle_error(error)
+            self._handle_error("handshake", error)
             return
 
         self.rpc_connected = True
@@ -119,7 +120,7 @@ class DiscordRPC(NoRollback):
                     asyncio.wait_for(rpc.sock_writer.wait_closed(), timeout=1.0)
                 )
         except self.connection_errors as error:
-            renpy.log(f"Discord Rich Presence while disconnecting: {error}")
+            renpy.exports.write_log(f"Discord Rich Presence disconnect failed: {error!r}")
         finally:
             loop.close()
 
@@ -158,9 +159,9 @@ class DiscordRPC(NoRollback):
         if activity == self.last_sent:
             return
         try:
-            self._run(self.rpc.update(**activity))
+            self._run(self.rpc.update(**{key: value for key, value in activity.items() if value != ""}))
         except self.connection_errors as error:
-            self._handle_error(error)
+            self._handle_error("activity update", error)
         else:
             self.last_sent = activity
 
