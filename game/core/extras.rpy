@@ -18,39 +18,31 @@ init -20 python:
 
     # Recognize existing Gallery and Awards add-ons without requiring edits.
     register_extra("gallery", _("Gallery"), "mod_assets/mod_extra_images/gallery.png")
-    ## register_extra("achievements", _("Awards"), "mod_assets/mod_extra_images/achievements.png")
+    # register_extra("achievements", _("Awards"), "mod_assets/mod_extra_images/achievements.png")
 
 screen extras():
     tag menu
 
-    default max_rows = 3
+    default max_tiles = 3
 
     use game_menu(_("Extras")):
         python:
-            row_count = max(1, math.ceil(len(available_extras()) + 1 / max_rows))
+            row_count = max(1, math.ceil(len(available_extras()) + 1 / max_tiles))
+            col_count = max_tiles if len(available_extras()) + 1 > max_tiles else len(available_extras()) + 1
 
         fixed:
             vpgrid id "ext":
                 rows row_count
-                cols max_rows
+                cols col_count
 
                 xalign 0.5
+                yalign 0.5
                 spacing 18
 
                 for screen_name, label, icon in available_extras():
                     use extras_tile(label, icon, ShowMenu(screen_name))
 
                 use extras_tile(_("Credits"), "mod_assets/mod_extra_images/about.png", ShowMenu("about"))
-
-
-        # hbox:
-        #     xalign 0.5
-        #     box_wrap True
-        #     spacing 18
-
-        #     for screen_name, label, icon in available_extras():
-        #         use extras_tile(label, icon, ShowMenu(screen_name))
-        #     use extras_tile(_("Credits"), "mod_assets/mod_extra_images/about.png", ShowMenu("about"))
 
 screen extras_tile(label, icon, action):
     button:
@@ -68,7 +60,7 @@ screen extras_tile(label, icon, action):
 
 style extras_tile_button is gui_button:
     xsize 184
-    yminimum 128
+    ysize 130
     padding (10, 12)
     background Solid("#fff0f6")
     hover_background Solid("#ffd9eb")
