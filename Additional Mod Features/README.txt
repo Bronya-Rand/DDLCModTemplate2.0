@@ -13,6 +13,6 @@ This folder contains the code for a improved tear effect for glitches (made by E
 - Discord
 This folder contains the code to use Discord's RPC in DDLC.
 - Extras Screen
-This folder contains the code for the extras menu that allows multiple screens to be selected without cluttering the main options.
+Extras is built into the template and appears when a registered feature screen is installed. See README.md for registration and migration.
 - Gallery
 This folder contains the code for the gallery menu that shows backgrounds and sprites from your mod.

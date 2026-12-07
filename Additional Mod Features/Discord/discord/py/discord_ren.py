@@ -1,216 +1,184 @@
 # This file contains the Python code for the Discord Rich Presence integration.
-# This requires the pypresence library to be included in your mod's `python-packages` folder.
+# This requires the `pypresence` library to be included in your mod's 'python-packages' folder.
+# `pypresence` comes pre-installed with the mod template, but if you deleted it, run
+# `pip install pypresence` in your mod's 'python-packages' folder to re-install it.
 
-# Before starting, make a new application on Discord's Developer Portal:    
+# Before starting, make a new application on Discord's Developer Portal:
 # https://discord.com/developers/applications
 # Follow the comments inside of `set_defaults` in order to set up RPC to your liking.
 
 ## This import is not used when the game is running, but exists so IDEs reports
 ## one warning than multiple.
-import renpy # type: ignore
-from renpy import NoRollback # type: ignore
+import renpy  # type: ignore
+from renpy import NoRollback  # type: ignore
 from game.definitions.py.core_ren import persistent
 
-last_reported_status_data = {
-    "state": "",
-    "details": "",
-    "large_image": "",
-    "large_text": "",
-    "small_image": "",
-    "small_text": "",
-}
+discord_client_id = "YOUR_DISCORD_CLIENT_ID"  # Do not modify this. Modify this in `discord.rpy` instead.
 
 """renpy
-init -950 python:
+init 10 python:
 """
 
-from pypresence import Presence, DiscordError, DiscordNotFound, InvalidPipe
-from copy import deepcopy
+import asyncio
+import struct
 import time
 
+from pypresence import AioPresence, PyPresenceException, Presence
+
+
+class DiscordPresence(AioPresence):
+    """Keeps the IPC event loop separate from Ren'Py and other add-ons."""
+
+    def update_event_loop(self, loop):
+        self.loop = loop
+
+
 class DiscordRPC(NoRollback):
-    def __init__(self, client_id: str) -> None:
-        """
-        Initializes the DiscordRPC with the given client ID.
+    connection_errors = (
+        PyPresenceException,
+        OSError,
+        asyncio.TimeoutError,
+        ValueError,
+        RuntimeError,
+        struct.error,
+    )
 
-        :param client_id: The Discord application client ID.
-        :type client_id: str
-        """
-
+    def __init__(self, client_id):
         self.client_id = client_id
-        self.rpc_connected = False
         self.rpc: Presence | None = None
+        self.loop = None
+        self.rpc_connected = False
+        self.start = int(time.time())
+        self.last_sent = None
+        self.attempted_startup = False
+        self.set_defaults()
 
-        # Discord Status Data
-        self.start: float = 0.0
-        self.details: str = ""
-        self.state: str = ""
-        self.large_image: str = ""
-        self.large_text: str = ""
-        self.small_image: str = ""
-        self.small_text: str = ""
+    def set_defaults(self):
+        """Customize the activity shown before your script sets a status."""
+        self.original_state = {
+            "details": renpy.config.name,
+            "state": "",
+            "large_image": "ddlcmodtemplatelogo",
+            "large_text": renpy.config.name,
+            "small_image": "",
+            "small_text": "",
+        }
 
-        self.original_state: dict = {}
+    def _run(self, operation):
+        return self.loop.run_until_complete(asyncio.wait_for(operation, timeout=1.0))
 
-    def set_defaults(self) -> None:
-        """
-        Sets the default values for the Discord Rich Presence status.
-        Modify these values to customize the default status.
-        """
+    def _handle_error(self, error):
+        renpy.log(f"Discord Rich Presence: {error}")
+        self.disconnect()
 
-        # Details indicates what the player is doing in the mod.
-        # Example: In Main Menu
-        self.details = renpy.version()
-
-        # State indicates additional information to details.
-        # Example: Browsing Settings
-        self.state = "Bronya... :o"
-
-        # Sets the largest image to use in rich presence
-        self.large_image = "ddlcmodtemplatelogo"
-
-        # Sets the text when a user hovers on the large image
-        self.large_text = renpy.config.name # Uses the name of the mod defined in-game.
-
-        # Sets the smallest image to use in rich presence
-        self.small_image = "test"
-        
-        # Sets the text when a user hovers on the small image
-        self.small_text = renpy.config.version # Uses the version name of the mod
-
-        self.original_state = self.__dict__()
-
-    def initialize_rpc(self) -> None:
-        """
-        Initializes the Discord RPC connection.
-        """
-        if not persistent.enable_discord:
+    def initialize_rpc(self):
+        if renpy.mobile or not persistent.enable_discord or self.rpc is not None:
             return
-        
+
+        self.loop = asyncio.new_event_loop()
         try:
-            self.rpc = Presence(self.client_id)
-        except (DiscordError, DiscordNotFound):
-            renpy.exports.write_log("Discord client not found.")
-            return
-    
-    def connect(self, reset: bool = False) -> None:
-        """
-        Connects to the Discord Rich Presence service.
-        :param reset: Whether to reset the status data upon connection.
-        :type reset: bool
-        """
+            self.rpc = DiscordPresence(self.client_id, loop=self.loop)
+        except self.connection_errors as error:
+            self._handle_error(error)
 
-        if not persistent.enable_discord:
+    def connect(self, reset=False):
+        if renpy.mobile or not persistent.enable_discord:
             return
-        if self.rpc_connected:
-            return # Already connected
-        if self.rpc is None:
-            self.initialize_rpc()
-            if self.rpc is None:
-                return
-        
+        self.attempted_startup = True
+
         if reset:
             self.reset()
-            self.start = time.time()
-        else:
-            self.set(**self.__dict__())
-        
-        try:
-            self.rpc.connect()
-            self.rpc_connected = True
-        except InvalidPipe:
-            self.rpc = None
-    
-    def disconnect(self) -> None:
-        """
-        Disconnects from the Discord Rich Presence service.
-        """
+            self.start = int(time.time())
+        if self.rpc_connected:
+            self._publish()
+            return
 
+        self.initialize_rpc()
         if self.rpc is None:
             return
-        self.rpc.close()
+
+        try:
+            self._run(self.rpc.handshake())
+        except self.connection_errors as error:
+            self._handle_error(error)
+            return
+
+        self.rpc_connected = True
+        self._publish()
+
+    def disconnect(self):
+        rpc, loop = self.rpc, self.loop
+        self.rpc = self.loop = self.last_sent = None
         self.rpc_connected = False
-
-    def set(self, **kwargs) -> None:
-        """
-        Sets the Discord Rich Presence status.
-
-        :param kwargs: Key-value pairs for the status data. 
-        """
-        if not persistent.enable_discord:
+        if loop is None:
             return
-        if self.rpc is None or not self.rpc_connected:
-            return
+        try:
+            if rpc is not None and rpc.sock_writer is not None:
+                rpc.sock_writer.close()
+                loop.run_until_complete(
+                    asyncio.wait_for(rpc.sock_writer.wait_closed(), timeout=1.0)
+                )
+        except self.connection_errors as error:
+            renpy.log(f"Discord Rich Presence while disconnecting: {error}")
+        finally:
+            loop.close()
 
-        # Update the status data with provided keyword arguments.
-        valid_keys = {
-            "state", "details", "large_image", "large_text",
-            "small_image", "small_text"
+    def set_enabled(self, enabled):
+        persistent.enable_discord = enabled
+        self.attempted_startup = True
+        if enabled:
+            self.connect()
+        else:
+            self.disconnect()
+
+    def update(self, **kwargs):
+        """Updates only the activity fields supplied by the caller."""
+        global last_reported_status_data
+        last_reported_status_data = dict(last_reported_status_data)
+        last_reported_status_data.update(
+            (key, value) for key, value in kwargs.items() if key in self.original_state
+        )
+
+    def set(self, **kwargs):
+        # Older mods use RPC.set() for the same partial-update behavior.
+        self.update(**kwargs)
+
+    def reset(self):
+        global last_reported_status_data
+        last_reported_status_data = {}
+
+    def _publish(self):
+        if not persistent.enable_discord or not self.rpc_connected:
+            return
+        activity = {
+            key: last_reported_status_data.get(key, value)
+            for key, value in self.original_state.items()
         }
-        for key, value in kwargs.items():
-            if key in valid_keys:
-                setattr(self, key, value)
-
-        updated_data = self.__dict__()
-        self.rpc.update(**updated_data)
-        self.record_to_rollback()
-
-    def reset(self) -> None:
-        """
-        Resets the Discord Rich Presence status to the original state.
-        """
-        self.set(**self.original_state)
-
-    def record_to_rollback(self) -> None:
-        """
-        Records the current status data for rollback purposes.
-        """
-        global last_reported_status_data
-        last_reported_status_data = deepcopy(self.__dict__())
-
-    def rollback_check(self) -> None:
-        """
-        Checks if the status data has changed and updates it if necessary.
-        """
-
-        global last_reported_status_data
-        if not persistent.enable_discord:
+        activity["start"] = self.start
+        if activity == self.last_sent:
             return
-        if self.rpc is None or not self.rpc_connected:
-            return
-        
-        current_data = self.__dict__()
-        if current_data != last_reported_status_data:
-            self.set(**last_reported_status_data)
+        try:
+            self._run(self.rpc.update(**activity))
+        except self.connection_errors as error:
+            self._handle_error(error)
+        else:
+            self.last_sent = activity
 
-    def on_load(self) -> None:
-        """
-        Updates the Discord Rich Presence status after loading a saved game.
-        """
+    def rollback_check(self):
+        if (
+            not self.attempted_startup
+            and persistent.enable_discord
+            and not renpy.mobile
+        ):
+            self.connect()
+        else:
+            self._publish()
 
-        global last_reported_status_data
-        if not persistent.enable_discord:
-            return
-        if self.rpc is None or not self.rpc_connected:
-            return
-        
-        self.set(**last_reported_status_data)
+    def on_load(self):
+        self._publish()
 
-    def __dict__(self) -> dict:
-        return {
-            "state": self.state,
-            "details": self.details,
-            "large_image": self.large_image,
-            "large_text": self.large_text,
-            "small_image": self.small_image,
-            "small_text": self.small_text,
-            "start": self.start,
-        }
 
-# Place your Discord RPC token inside the ""'s
-RPC = DiscordRPC("979471077187125248")
-RPC.initialize_rpc()
-RPC.connect(True)
+RPC = DiscordRPC(discord_client_id)
 
 renpy.config.quit_callbacks.append(RPC.disconnect)
 renpy.config.after_load_callbacks.append(RPC.on_load)
