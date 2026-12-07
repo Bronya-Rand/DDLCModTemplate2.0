@@ -137,6 +137,7 @@ transform emit_particles:
 
 # This transform moves the polka-dot menu background to the upper-left.
 transform menu_bg_move:
+    animation
     subpixel True
     topleft
     parallel:
