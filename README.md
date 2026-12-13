@@ -151,6 +151,7 @@ When you're ready to release your mod:
 4. Click **Build**.
 
 This creates a cross-platform mod package ZIP file (marked with `-Renpy8-DDLCMod` in the filename) containing your mod files ready for distribution.
+All a player has to do is extract your mod, extract `audio.rpa`, `fonts.rpa` and `images.rpa` to the game folder, and they can start your mod without issue!
 
 ### Android
 
@@ -190,21 +191,8 @@ This only needs to be done once.
 > [!TIP]
 > Always test your mod thoroughly before building and distributing!
 
----
-
-## Platform-Specific Notes
-
-### Linux
-
-Linux users must run mods using the included launcher script (at least once):
-
-```bash
-./LinuxLauncher.sh
-```
-
-### macOS
-
-macOS support is included out of the box. Build distributions include macOS packages automatically.
+> [!NOTE]
+> macOS support is included out of the box. Build distributions include macOS packages automatically.
 
 ---
 

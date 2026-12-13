@@ -153,17 +153,21 @@ init python:
     build.archive("scripts", 'mod')
     build.archive("mod_assets", 'mod')
 
-    # Do not touch these lines. This is so Ren'Py can add your mods' py file
-    # and a special launcher for Linux and macOS to run your mod. 
+    # Do not touch these lines. This is so your mod can run properly
+    # to players.
     build.renpy_patterns.remove(('renpy.py', ['all']))
     build.classify_renpy("renpy.py", "renpy all")
-    
-    build.early_base_patterns.remove(('*.sh', None))
-    build.classify("LinuxLauncher.sh", "linux") ## Linux Launcher Script
-    build.classify("*.sh", None)
+
+    ## Include Ren'Py's common assets in the compliant package, which omits "all" recently.
+    ## Update the SDK rule in place.
+    for index, (pattern, file_lists) in enumerate(build.renpy_patterns):
+        if pattern == "renpy/common/**" and file_lists == ["all"]:
+            build.renpy_patterns[index] = (pattern, ["all", "renpy"])
+            break
     
     #############################################################
-    # These variables classify packages for PC platforms.
+    # These variables classify packages for PC/Android platforms.
+    build.classify("game/python-packages/**", "mod all")
     build.classify("game/mod_assets/**", "mod_assets")
     build.classify("game/presplash.png", "scripts")
     build.classify("game/**.rpyc", "scripts")
