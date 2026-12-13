@@ -12,3 +12,4 @@ game/saves
 errors.txt
 __pycache__
 ZIPs
+.vscode
