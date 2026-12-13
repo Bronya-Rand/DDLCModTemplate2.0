@@ -1,4 +1,4 @@
-## This template version is 5.1.0-Final. When asked to provide the template version
+## This template version is 5.2.0-Final. When asked to provide the template version
 ## you are using, give them this version number. 
 ### DO NOT REMOVE OR CHANGE THE ABOVE COMMENT. ###
 
@@ -14,7 +14,7 @@ define config.name = "DDLC Mod Template – Python 2 Edition"
 define gui.show_name = True
 
 # This controls the version number of your mod.
-define config.version = "5.1.0-Final"
+define config.version = "5.2.0-Final"
 
 # This adds information about your mod in the About screen.
 # DDLC does not have a 'About' screen so you can leave this blank.
@@ -163,14 +163,17 @@ init python:
     build.archive("scripts", 'mod')
     build.archive("mod_assets", 'mod')
 
-    # Do not touch these lines. This is so Ren'Py can add your mods' py file
-    # and a special launcher for Linux and macOS to run your mod. 
+    # Do not touch these lines. This is so your mod can run properly
+    # to players.
     build.renpy_patterns.remove(('renpy.py', ['all']))
     build.classify_renpy("renpy.py", "renpy all")
-    
-    build.early_base_patterns.remove(('*.sh', None))
-    build.classify("LinuxLauncher.sh", "linux") ## Linux Launcher Script
-    build.classify("*.sh", None)
+
+    ## Include Ren'Py's common assets in the compliant package, which omits "all" recently.
+    ## Update the SDK rule in place.
+    for index, (pattern, file_lists) in enumerate(build.renpy_patterns):
+        if pattern == "renpy/common/**" and file_lists == ["all"]:
+            build.renpy_patterns[index] = (pattern, ["all", "renpy"])
+            break
     
     #############################################################
     # These variables classify packages for PC and Android platforms.
