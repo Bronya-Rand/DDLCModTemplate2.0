@@ -26,7 +26,10 @@ screen poem(poem, paper=None):
                     draggable True
                     mousewheel True
 
-                    add poem
+                    if persistent.use_alt_poem_font and poem is not poem_db.get_poem("poem_y23"):
+                        text poem.text style "readable_poem_text" substitute False
+                    else:
+                        add poem
 
                 vbar value YScrollValue("poem_vp")
         
@@ -58,6 +61,12 @@ style poem_frame:
 
 style poem_hbox:
     xfill True
+
+style readable_poem_text is default:
+    font gui.default_font
+    size 32
+    color "#000"
+    outlines []
 
 style yuri_text:
     font "gui/font/y1.ttf"
