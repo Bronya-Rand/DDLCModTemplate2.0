@@ -1341,11 +1341,11 @@ screen preferences():
                 spacing 12
 
                 textbutton _("DDLC Settings"):
-                    action SetScreenVariable("settings_tab", "ddlc")
+                    action [SetScreenVariable("settings_tab", "ddlc"), SensitiveIf(settings_tab != "ddlc")]
                 textbutton _("Template Settings"):
-                    action SetScreenVariable("settings_tab", "template")
+                    action [SetScreenVariable("settings_tab", "template"), SensitiveIf(settings_tab != "template")]
                 textbutton _("Accessibility"):
-                    action SetScreenVariable("settings_tab", "accessibility")
+                    action [SetScreenVariable("settings_tab", "accessibility"), SensitiveIf(settings_tab != "accessibility")]
 
             null height 10
 
