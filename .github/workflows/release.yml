@@ -1,4 +1,3 @@
-
 name: Publish Mod Template
 on:
     release:
@@ -6,22 +5,111 @@ on:
 
 permissions:
     contents: "write"
-    
+
 jobs:
     release:
         runs-on: ubuntu-latest
         steps:
-            - uses: actions/checkout@v7
+            - name: Checkout python-3
+              uses: actions/checkout@v7
+              with:
+                ref: python-3
+                path: py3
+
+            - name: Checkout python-2
+              uses: actions/checkout@v7
+              with:
+                ref: python-2
+                path: py2
+
+            - name: Update options.rpy Versions
+              run: |
+                TAG="${{ github.event.release.tag_name || github.ref_name }}"
+                VER="${TAG#v}"
+                PY3_VER="${VER}"
+                PY2_VER="${VER%-Final}-Final"
+
+                git config --global user.name "github-actions[bot]"
+                git config --global user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
+                update_and_push() {
+                  local repo_dir="$1"
+                  local branch="$2"
+                  local target_ver="$3"
+                  local options_file="${repo_dir}/game/options.rpy"
+
+                  python3 - "$options_file" "$target_ver" <<'EOF'
+                import pathlib
+                import re
+                import sys
+
+                path = pathlib.Path(sys.argv[1])
+                version = sys.argv[2]
+                original = path.read_bytes().decode("utf-8")
+
+                updated, c1 = re.subn(
+                    r"^(\ufeff?## This template version is )(.+?)(\. When asked to provide the template version\b)",
+                    lambda m: f"{m.group(1)}{version}{m.group(3)}",
+                    original,
+                    count=1,
+                    flags=re.MULTILINE,
+                )
+                updated, c2 = re.subn(
+                    r'^(define config\.version = ")[^"]*(")',
+                    lambda m: f"{m.group(1)}{version}{m.group(2)}",
+                    updated,
+                    count=1,
+                    flags=re.MULTILINE,
+                )
+
+                if c1 != 1 or c2 != 1:
+                    raise SystemExit(
+                        f"Failed to update {path}: header_matches={c1}, config_version_matches={c2}"
+                    )
+
+                if updated != original:
+                    path.write_bytes(updated.encode("utf-8"))
+                EOF
+
+                  if ! git -C "$repo_dir" diff --quiet -- game/options.rpy; then
+                    git -C "$repo_dir" add game/options.rpy
+                    git -C "$repo_dir" commit -m "chore: bump version to ${target_ver} [skip ci]"
+                    git -C "$repo_dir" push origin "HEAD:${branch}"
+                  else
+                    echo "${branch}: game/options.rpy already at ${target_ver}"
+                  fi
+                }
+
+                update_and_push py3 python-3 "$PY3_VER"
+                update_and_push py2 python-2 "$PY2_VER"
 
             - name: Build ZIPs
               run: |
                 TAG="${{ github.event.release.tag_name || github.ref_name }}"
                 VER="${TAG#v}"
                 mkdir -p ZIPs
-                git archive --format=zip -o "ZIPs/DDLCModTemplate-${VER}-Py3.zip" HEAD
-                git archive --format=zip -o "ZIPs/DDLCModTemplate-${VER}-Py3Extras.zip" HEAD:"Additional Mod Features"
-            
+
+                cat <<'EOF' >> py2/.git/info/attributes
+                .github/                    export-ignore
+                .gitattributes              export-ignore
+                .gitignore                  export-ignore
+                .vscode/                    export-ignore
+                build/                      export-ignore
+                requirements.txt            export-ignore
+                tests/                      export-ignore
+                tests.py                    export-ignore
+                zipper.py                   export-ignore
+                zipper_env.py               export-ignore
+                "Additional Mod Features/"  export-ignore
+                EOF
+
+                git -C py3 archive --format=zip -o "$PWD/ZIPs/DDLCModTemplate-${VER}-Py3.zip" HEAD
+                git -C py3 archive --format=zip -o "$PWD/ZIPs/DDLCModTemplate-${VER}-Py3Extras.zip" HEAD:"Additional Mod Features"
+
+                git -C py2 archive --format=zip -o "$PWD/ZIPs/DDLCModTemplate-${VER}.zip" HEAD
+                git -C py2 archive --format=zip -o "$PWD/ZIPs/DDLCModTemplate-${VER}-Extras.zip" HEAD:"Additional Mod Features"
+
             - name: Upload Release Assets
               uses: softprops/action-gh-release@v3
-              with: 
+              with:
                 files: ZIPs/*.zip
